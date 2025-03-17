@@ -34,7 +34,6 @@ export const genCrystals = (opts) => {
     // Explained: https://electricdusk.com/ntt.html
     // Kyber has slightly different params, since there is no 512th primitive root of unity mod q,
     // only 256th primitive root of unity mod. Which also complicates MultiplyNTT.
-    // TODO: there should be less ugly way to define this.
     const LEN1 = isKyber ? 128 : N;
     const LEN2 = isKyber ? 1 : 0;
     const NTT = {
@@ -100,7 +99,6 @@ export const genCrystals = (opts) => {
 const createXofShake = (shake) => (seed, blockLen) => {
     if (!blockLen)
         blockLen = shake.blockLen;
-    // Optimizations that won't mater:
     // - cached seed update (two .update(), on start and on the end)
     // - another cache which cloned into working copy
     // Faster than multiple updates, since seed less than blockLen
