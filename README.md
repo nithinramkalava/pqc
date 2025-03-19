@@ -4,8 +4,8 @@
 
 ## Features
 
-- **ML-KEM** (Multi-Lattice Key Encapsulation Mechanism)
-- **ML-DSA** (Multi-Lattice Digital Signature Algorithm)
+- **ML-KEM** (Module-Lattice Key Encapsulation Mechanism)
+- **ML-DSA** (Module-Lattice Digital Signature Algorithm)
 - **SLH-DSA** (Stateless Hash-based Digital Signature Algorithm)
 - Fully compliant with NIST standards: FIPS 203, FIPS 204, and FIPS 205
 
