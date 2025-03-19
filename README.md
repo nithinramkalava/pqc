@@ -114,7 +114,7 @@ console.log('Signature valid for SLH-DSA:', isValid2);
 The package includes a comprehensive test suite that verifies all algorithms and utility functions. To run the tests:
 
 ```bash
-npm run test
+node node_modules/pqc/test.js
 ```
 
 This will run tests for:
@@ -129,7 +129,7 @@ This will run tests for:
 The package includes benchmarking tools to measure the performance of each algorithm. To run the benchmarks:
 
 ```bash
-npm run benchmark
+node node_modules/pqc/benchmark.js
 ```
 
 The benchmark will measure:
