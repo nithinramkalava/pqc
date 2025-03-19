@@ -1,6 +1,6 @@
 {
   "name": "pqc",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "JS Implementation of NIST PQC FIPS Standards",
   "main": "index.js",
   "type": "module",
