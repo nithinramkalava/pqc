@@ -25,14 +25,14 @@
  *
  * Check out [official site](https://sphincs.org) & [repo](https://github.com/sphincs/sphincsplus).
  */
-import * as md from "@noble/hashes/_md";
-import { hmac, HMAC } from "@noble/hashes/hmac";
-import { sha256, sha224, sha384, sha512, sha512_224, sha512_256 } from "@noble/hashes/sha2";
-import { sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256 } from "@noble/hashes/sha3";
-import { hexToBytes, concatBytes, bytesToHex, createView } from "@noble/hashes/utils";
-import { getMessage, getMessagePrehash, EMPTY, randomBytes, ensureBytes, splitCoder, equalBytes, cleanBytes, getMask, vecCoder, utf8ToBytes } from "../utilities/utils.js";
+import { setBigUint64 } from '@noble/hashes/_md';
+import { HMAC } from '@noble/hashes/hmac';
+import { sha256, sha512 } from '@noble/hashes/sha2';
+import { shake256 } from '@noble/hashes/sha3';
+import { bytesToHex, concatBytes, createView, hexToBytes } from '@noble/hashes/utils';
+import { EMPTY, cleanBytes, ensureBytes, equalBytes, getMask, getMessage, getMessagePrehash, randomBytes, splitCoder, vecCoder, } from "../utilities/utils.js";
 /** Winternitz signature params. */
-const PARAMS = {
+export const PARAMS = {
     '128f': { W: 16, N: 16, H: 66, D: 22, K: 33, A: 6 },
     '128s': { W: 16, N: 16, H: 63, D: 7, K: 14, A: 12 },
     '192f': { W: 16, N: 24, H: 66, D: 22, K: 33, A: 8 },
@@ -129,7 +129,7 @@ function gen(opts, hashOpts) {
         if (subtreeAddr)
             addr.set(subtreeAddr.subarray(0, OFFSET_TREE + 8));
         if (tree !== undefined)
-            md.setBigUint64(v, OFFSET_TREE, tree, false);
+            setBigUint64(v, OFFSET_TREE, tree, false);
         if (keypair !== undefined) {
             addr[OFFSET_KP_ADDR1] = keypair;
             if (TREE_HEIGHT > 8)
@@ -280,7 +280,8 @@ function gen(opts, hashOpts) {
     const sigCoder = splitCoder(N, forsCoder, wotsCoder); // random || fors || wots
     const internal = {
         signRandBytes: N,
-        keygen(seed = randomBytes(seedCoder.bytesLen)) {
+        keygen(seed) {
+            seed = seed === undefined ? randomBytes(seedCoder.bytesLen) : seed.slice();
             // Set SK.seed, SK.prf, and PK.seed to random n-byte
             const [secretSeed, secretPRF, publicSeed] = seedCoder.decode(seed);
             const context = getContext(publicSeed, secretSeed);
@@ -448,7 +449,6 @@ const genShake = () => (opts) => (pubSeed, skSeed) => {
     const stats = { prf: 0, thash: 0, hmsg: 0, gen_message_random: 0 };
     const h0 = shake256.create({}).update(pubSeed);
     const h0tmp = h0.clone();
-    const h1 = shake256;
     const thash = (blocks, input, addr) => {
         stats.thash++;
         return h0
@@ -467,7 +467,7 @@ const genShake = () => (opts) => (pubSeed, skSeed) => {
         },
         PRFmsg: (skPRF, random, msg) => {
             stats.gen_message_random++;
-            return new HMAC(h1, skPRF).update(random).update(msg).digest().subarray(0, N);
+            return shake256.create({}).update(skPRF).update(random).update(msg).digest().subarray(0, N);
         },
         Hmsg: (R, pk, m, outLen) => {
             stats.hmsg++;
@@ -484,17 +484,17 @@ const genShake = () => (opts) => (pubSeed, skSeed) => {
 };
 const SHAKE_SIMPLE = { getContext: genShake() };
 /** SLH-DSA: 128-bit fast SHAKE version. */
-const slh_dsa_shake_128f = gen(PARAMS['128f'], SHAKE_SIMPLE);
+export const slh_dsa_shake_128f = /* @__PURE__ */ gen(PARAMS['128f'], SHAKE_SIMPLE);
 /** SLH-DSA: 128-bit short SHAKE version. */
-const slh_dsa_shake_128s = gen(PARAMS['128s'], SHAKE_SIMPLE);
+export const slh_dsa_shake_128s = /* @__PURE__ */ gen(PARAMS['128s'], SHAKE_SIMPLE);
 /** SLH-DSA: 192-bit fast SHAKE version. */
-const slh_dsa_shake_192f = gen(PARAMS['192f'], SHAKE_SIMPLE);
+export const slh_dsa_shake_192f = /* @__PURE__ */ gen(PARAMS['192f'], SHAKE_SIMPLE);
 /** SLH-DSA: 192-bit short SHAKE version. */
-const slh_dsa_shake_192s = gen(PARAMS['192s'], SHAKE_SIMPLE);
+export const slh_dsa_shake_192s = /* @__PURE__ */ gen(PARAMS['192s'], SHAKE_SIMPLE);
 /** SLH-DSA: 256-bit fast SHAKE version. */
-const slh_dsa_shake_256f = gen(PARAMS['256f'], SHAKE_SIMPLE);
+export const slh_dsa_shake_256f = /* @__PURE__ */ gen(PARAMS['256f'], SHAKE_SIMPLE);
 /** SLH-DSA: 256-bit short SHAKE version. */
-const slh_dsa_shake_256s = gen(PARAMS['256s'], SHAKE_SIMPLE);
+export const slh_dsa_shake_256s = /* @__PURE__ */ gen(PARAMS['256s'], SHAKE_SIMPLE);
 const genSha = (h0, h1) => (opts) => (pub_seed, sk_seed) => {
     const { N } = opts;
     /*
@@ -580,30 +580,14 @@ const SHA512_SIMPLE = {
     getContext: genSha(sha256, sha512),
 };
 /** SLH-DSA: 128-bit fast SHA2 version. */
-const slh_dsa_sha2_128f = gen(PARAMS['128f'], SHA256_SIMPLE);
+export const slh_dsa_sha2_128f = /* @__PURE__ */ gen(PARAMS['128f'], SHA256_SIMPLE);
 /** SLH-DSA: 128-bit small SHA2 version. */
-const slh_dsa_sha2_128s = gen(PARAMS['128s'], SHA256_SIMPLE);
+export const slh_dsa_sha2_128s = /* @__PURE__ */ gen(PARAMS['128s'], SHA256_SIMPLE);
 /** SLH-DSA: 192-bit fast SHA2 version. */
-const slh_dsa_sha2_192f = gen(PARAMS['192f'], SHA512_SIMPLE);
+export const slh_dsa_sha2_192f = /* @__PURE__ */ gen(PARAMS['192f'], SHA512_SIMPLE);
 /** SLH-DSA: 192-bit small SHA2 version. */
-const slh_dsa_sha2_192s = gen(PARAMS['192s'], SHA512_SIMPLE);
+export const slh_dsa_sha2_192s = /* @__PURE__ */ gen(PARAMS['192s'], SHA512_SIMPLE);
 /** SLH-DSA: 256-bit fast SHA2 version. */
-const slh_dsa_sha2_256f = gen(PARAMS['256f'], SHA512_SIMPLE);
+export const slh_dsa_sha2_256f = /* @__PURE__ */ gen(PARAMS['256f'], SHA512_SIMPLE);
 /** SLH-DSA: 256-bit small SHA2 version. */
-const slh_dsa_sha2_256s = gen(PARAMS['256s'], SHA512_SIMPLE);
-
-export default {
-    slh_dsa_sha2_128f,
-    slh_dsa_sha2_128s,
-    slh_dsa_sha2_192f,
-    slh_dsa_sha2_192s,
-    slh_dsa_sha2_256f,
-    slh_dsa_sha2_256s,
-    slh_dsa_shake_128f,
-    slh_dsa_shake_128s,
-    slh_dsa_shake_192f,
-    slh_dsa_shake_192s,
-    slh_dsa_shake_256f,
-    slh_dsa_shake_256s,
-    PARAMS
-};
+export const slh_dsa_sha2_256s = /* @__PURE__ */ gen(PARAMS['256s'], SHA512_SIMPLE);

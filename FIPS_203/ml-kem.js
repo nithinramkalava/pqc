@@ -18,11 +18,10 @@
  * [repo](https://github.com/pq-crystals/kyber),
  * [spec](https://datatracker.ietf.org/doc/draft-cfrg-schwabe-kyber/).
  */
-import { sha3_256, sha3_512, shake256 } from "@noble/hashes/sha3";
-import { u32 } from "@noble/hashes/utils";
+import { sha3_256, sha3_512, shake256 } from '@noble/hashes/sha3';
+import { u32, wrapConstructor, wrapConstructorWithOpts } from '@noble/hashes/utils';
 import { genCrystals, XOF128 } from "../utilities/_crystals.js";
-import { ensureBytes, randomBytes, equalBytes, cleanBytes, splitCoder, vecCoder } from "../utilities/utils.js";
-
+import { cleanBytes, ensureBytes, equalBytes, randomBytes, splitCoder, vecCoder, } from "../utilities/utils.js";
 const N = 256; // Kyber (not FIPS-203) supports different lengths, but all std modes were using 256
 const Q = 3329; // 13*(2**8)+1, modulo prime
 const F = 3303; // 3303 ≡ 128**(−1) mod q (FIPS-203)
@@ -38,7 +37,7 @@ const { mod, nttZetas, NTT, bitsCoder } = genCrystals({
 });
 /** Internal params of ML-KEM versions */
 // prettier-ignore
-const PARAMS = {
+export const PARAMS = {
     512: { N, Q, K: 2, ETA1: 3, ETA2: 2, du: 10, dv: 4, RBGstrength: 128 },
     768: { N, Q, K: 3, ETA1: 2, ETA2: 2, du: 10, dv: 4, RBGstrength: 192 },
     1024: { N, Q, K: 4, ETA1: 2, ETA2: 2, du: 11, dv: 5, RBGstrength: 256 },
@@ -153,6 +152,7 @@ const genKPKE = (opts) => {
         publicKeyLen: publicCoder.bytesLen,
         cipherTextLen: cipherCoder.bytesLen,
         keygen: (seed) => {
+            ensureBytes(seed, 32);
             const seedDst = new Uint8Array(33);
             seedDst.set(seed);
             seedDst[32] = K;
@@ -265,7 +265,7 @@ function createKyber(opts) {
             const kr = HASH512.create().update(msg).update(publicKeyHash).digest(); // derive randomness, Khat, rHat = G(mHat || h)
             const Khat = kr.subarray(0, 32);
             const cipherText2 = KPKE.encrypt(publicKey, msg, kr.subarray(32, 64)); // re-encrypt using the derived randomness
-            const isValid = equalBytes(cipherText, cipherText2); // if ciphertexts do not match, "implicitly reject"
+            const isValid = equalBytes(cipherText, cipherText2); // if ciphertexts do not match, “implicitly reject”
             const Kbar = KDF.create({ dkLen: 32 }).update(z).update(cipherText).digest();
             cleanBytes(msg, cipherText2, !isValid ? Khat : Kbar);
             return isValid ? Khat : Kbar;
@@ -287,24 +287,17 @@ const opts = {
     PRF: shakePRF,
 };
 /** ML-KEM-512 for 128-bit security level. Not recommended after 2030, as per ASD. */
-const ml_kem512 = createKyber({
+export const ml_kem512 = /* @__PURE__ */ createKyber({
     ...opts,
     ...PARAMS[512],
 });
 /** ML-KEM-768, for 192-bit security level. Not recommended after 2030, as per ASD. */
-const ml_kem768 = createKyber({
+export const ml_kem768 = /* @__PURE__ */ createKyber({
     ...opts,
     ...PARAMS[768],
 });
 /** ML-KEM-1024 for 256-bit security level. OK after 2030, as per ASD. */
-const ml_kem1024 = createKyber({
+export const ml_kem1024 = /* @__PURE__ */ createKyber({
     ...opts,
     ...PARAMS[1024],
 });
-
-export default { 
-    ml_kem512,
-    ml_kem768,
-    ml_kem1024,
-    PARAMS
-};

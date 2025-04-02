@@ -1,0 +1,9 @@
+# Abstract
+
+This report presents a comprehensive JavaScript implementation of post-quantum cryptographic algorithms in accordance with the NIST standardized FIPS specifications. As quantum computing continues to advance, traditional cryptographic algorithms like RSA and ECC face increasing vulnerability to quantum attacks, particularly those leveraging Shor's algorithm. The `pqc` library addresses this critical security concern by providing fully functional implementations of three NIST-standardized quantum-resistant algorithms: ML-KEM (Module-Lattice Key Encapsulation Mechanism), ML-DSA (Module-Lattice Digital Signature Algorithm), and SLH-DSA (Stateless Hash-based Digital Signature Algorithm).
+
+The implementation offers multiple security levels (128-bit, 192-bit, and 256-bit) for each algorithm, allowing developers to select the appropriate balance between security and performance for their specific applications. Extensive testing and benchmarking demonstrate that the library provides efficient performance while maintaining strict compliance with NIST standards. Performance analysis shows that the JavaScript implementation achieves competitive speeds compared to existing solutions, with optimizations that make it suitable for both server-side and client-side applications.
+
+This project contributes to the field of cryptography by providing an accessible, standards-compliant JavaScript library that facilitates the adoption of post-quantum cryptography in web applications, Node.js environments, and other JavaScript-based systems. The modular design and comprehensive API make it straightforward for developers to integrate quantum-resistant cryptography into their applications, helping to prepare the digital ecosystem for the quantum computing era.
+
+Keywords: Post-Quantum Cryptography, Lattice-based Cryptography, Hash-based Cryptography, JavaScript, ML-KEM, ML-DSA, SLH-DSA, NIST, Cryptography Standards 

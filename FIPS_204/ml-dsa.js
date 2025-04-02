@@ -6,11 +6,9 @@
  * Check out [official site](https://www.pq-crystals.org/dilithium/index.shtml),
  * [repo](https://github.com/pq-crystals/dilithium).
  */
-/*! noble-post-quantum - MIT License (c) 2024 Paul Miller (paulmillr.com) */
-import { shake256 } from "@noble/hashes/sha3";
+import { shake256 } from '@noble/hashes/sha3';
 import { genCrystals, XOF128, XOF256 } from "../utilities/_crystals.js";
-import { vecCoder, splitCoder, randomBytes, ensureBytes, equalBytes, cleanBytes, getMessage, EMPTY, getMessagePrehash } from "../utilities/utils.js";
-
+import { cleanBytes, EMPTY, ensureBytes, equalBytes, getMessage, getMessagePrehash, randomBytes, splitCoder, vecCoder, } from "../utilities/utils.js";
 // Constants
 const N = 256;
 // 2**23 − 2**13 + 1, 23 bits: multiply will be 46. We have enough precision in JS to avoid bigints
@@ -24,7 +22,7 @@ const GAMMA2_1 = Math.floor((Q - 1) / 88) | 0;
 const GAMMA2_2 = Math.floor((Q - 1) / 32) | 0;
 /** Internal params for different versions of ML-DSA  */
 // prettier-ignore
-const PARAMS = {
+export const PARAMS = {
     2: { K: 4, L: 4, D, GAMMA1: 2 ** 17, GAMMA2: GAMMA2_1, TAU: 39, ETA: 2, OMEGA: 80 },
     3: { K: 6, L: 5, D, GAMMA1: 2 ** 19, GAMMA2: GAMMA2_2, TAU: 49, ETA: 4, OMEGA: 55 },
     5: { K: 8, L: 7, D, GAMMA1: 2 ** 19, GAMMA2: GAMMA2_2, TAU: 60, ETA: 2, OMEGA: 75 },
@@ -271,13 +269,19 @@ function getDilithium(opts) {
     // API & argument positions are exactly as in FIPS204.
     const internal = {
         signRandBytes,
-        keygen: (seed = randomBytes(32)) => {
+        keygen: (seed) => {
             // H(𝜉||IntegerToBytes(𝑘, 1)||IntegerToBytes(ℓ, 1), 128) 2: ▷ expand seed
             const seedDst = new Uint8Array(32 + 2);
+            const randSeed = seed === undefined;
+            if (randSeed)
+                seed = randomBytes(32);
+            ensureBytes(seed, 32);
             seedDst.set(seed);
+            if (randSeed)
+                seed.fill(0);
             seedDst[32] = K;
             seedDst[33] = L;
-            const [rho, rhoPrime, K_] = seedCoder.decode((0, shake256)(seedDst, { dkLen: seedCoder.bytesLen }));
+            const [rho, rhoPrime, K_] = seedCoder.decode(shake256(seedDst, { dkLen: seedCoder.bytesLen }));
             const xofPrime = XOF256(rhoPrime);
             const s1 = [];
             for (let i = 0; i < L; i++)
@@ -303,14 +307,14 @@ function getDilithium(opts) {
                 t1.push(r1);
             }
             const publicKey = publicCoder.encode([rho, t1]); // pk ← pkEncode(ρ, t1)
-            const tr = (0, shake256)(publicKey, { dkLen: TR_BYTES }); // tr ← H(BytesToBits(pk), 512)
+            const tr = shake256(publicKey, { dkLen: TR_BYTES }); // tr ← H(BytesToBits(pk), 512)
             const secretKey = secretCoder.encode([rho, K_, tr, s1, s2, t0]); // sk ← skEncode(ρ, K,tr, s1, s2, t0)
             xof.clean();
             xofPrime.clean();
             // STATS
             // Kyber512:  { calls: 4, xofs: 12 }, Kyber768: { calls: 9, xofs: 27 }, Kyber1024: { calls: 16, xofs: 48 }
             // DSA44:    { calls: 24, xofs: 24 }, DSA65:    { calls: 41, xofs: 41 }, DSA87:    { calls: 71, xofs: 71 }
-            (0, cleanBytes)(rho, rhoPrime, K_, s1, s2, s1Hat, t, t0, t1, tr, seedDst);
+            cleanBytes(rho, rhoPrime, K_, s1, s2, s1Hat, t, t0, t1, tr, seedDst);
             return { publicKey, secretKey };
         },
         // NOTE: random is optional.
@@ -340,14 +344,14 @@ function getDilithium(opts) {
                 : shake256.create({ dkLen: CRH_BYTES }).update(tr).update(msg).digest(); // 6: µ ← H(tr||M, 512) ▷ Compute message representative µ
             // Compute private random seed
             const rnd = random ? random : new Uint8Array(32);
-            (0, ensureBytes)(rnd);
+            ensureBytes(rnd);
             const rhoprime = shake256
                 .create({ dkLen: CRH_BYTES })
                 .update(_K)
                 .update(rnd)
                 .update(mu)
                 .digest(); // ρ′← H(K||rnd||µ, 512)
-            (0, ensureBytes)(rhoprime, CRH_BYTES);
+            ensureBytes(rhoprime, CRH_BYTES);
             const x256 = XOF256(rhoprime, ZCoder.bytesLen);
             //  Rejection sampling loop
             main_loop: for (let kappa = 0;;) {
@@ -372,7 +376,7 @@ function getDilithium(opts) {
                     .update(mu)
                     .update(W1Vec.encode(w1))
                     .digest();
-                // Verifer's challenge
+                // Verifer’s challenge
                 const cHat = NTT.encode(SampleInBall(cTilde)); // c ← SampleInBall(c˜1); cˆ ← NTT(c)
                 // ⟨⟨cs1⟩⟩ ← NTT−1(cˆ◦ sˆ1)
                 const cs1 = s1.map((i) => MultiplyNTTs(i, cHat));
@@ -381,7 +385,7 @@ function getDilithium(opts) {
                     if (polyChknorm(cs1[i], GAMMA1 - BETA))
                         continue main_loop; // ||z||∞ ≥ γ1 − β
                 }
-                // cs1 is now z (▷ Signer's response)
+                // cs1 is now z (▷ Signer’s response)
                 let cnt = 0;
                 const h = [];
                 for (let i = 0; i < K; i++) {
@@ -393,17 +397,17 @@ function getDilithium(opts) {
                     if (polyChknorm(ct0, GAMMA2))
                         continue main_loop;
                     polyAdd(r0, ct0);
-                    // ▷ Signer's hint
+                    // ▷ Signer’s hint
                     const hint = polyMakeHint(r0, w1[i]); // h ← MakeHint(−⟨⟨ct0⟩⟩, w− ⟨⟨cs2⟩⟩ + ⟨⟨ct0⟩⟩)
                     h.push(hint.v);
                     cnt += hint.cnt;
                 }
                 if (cnt > OMEGA)
-                    continue; // the number of 1's in h is greater than ω
+                    continue; // the number of 1’s in h is greater than ω
                 x256.clean();
                 const res = sigCoder.encode([cTilde, cs1, h]); // σ ← sigEncode(c˜, z mod±q, h)
                 // rho, _K, tr is subarray of secretKey, cannot clean.
-                (0, cleanBytes)(cTilde, cs1, h, cHat, w1, w, z, y, rhoprime, mu, s1, s2, t0, ...A);
+                cleanBytes(cTilde, cs1, h, cHat, w1, w, z, y, rhoprime, mu, s1, s2, t0, ...A);
                 return res;
             }
             // @ts-ignore
@@ -412,10 +416,10 @@ function getDilithium(opts) {
         verify: (publicKey, msg, sig, externalMu = false) => {
             // ML-DSA.Verify(pk, M, σ): Verifes a signature σ for a message M.
             const [rho, t1] = publicCoder.decode(publicKey); // (ρ, t1) ← pkDecode(pk)
-            const tr = (0, shake256)(publicKey, { dkLen: TR_BYTES }); // 6: tr ← H(BytesToBits(pk), 512)
+            const tr = shake256(publicKey, { dkLen: TR_BYTES }); // 6: tr ← H(BytesToBits(pk), 512)
             if (sig.length !== sigCoder.bytesLen)
                 return false; // return false instead of exception
-            const [cTilde, z, h] = sigCoder.decode(sig); // (c˜, z, h) ← sigDecode(σ), ▷ Signer's commitment hash c ˜, response z and hint
+            const [cTilde, z, h] = sigCoder.decode(sig); // (c˜, z, h) ← sigDecode(σ), ▷ Signer’s commitment hash c ˜, response z and hint
             if (h === false)
                 return false; // if h = ⊥ then return false
             for (let i = 0; i < L; i++)
@@ -424,7 +428,7 @@ function getDilithium(opts) {
             const mu = externalMu
                 ? msg
                 : shake256.create({ dkLen: CRH_BYTES }).update(tr).update(msg).digest(); // 7: µ ← H(tr||M, 512)
-            // Compute verifer's challenge from c˜
+            // Compute verifer’s challenge from c˜
             const c = NTT.encode(SampleInBall(cTilde)); // c ← SampleInBall(c˜1)
             const zNtt = z.map((i) => i.slice()); // zNtt = NTT(z)
             for (let i = 0; i < L; i++)
@@ -440,7 +444,7 @@ function getDilithium(opts) {
                 }
                 // wApprox = A*z - c*t1 * (2**d)
                 const wApprox = NTT.decode(polySub(Az, ct12d));
-                // Reconstruction of signer's commitment
+                // Reconstruction of signer’s commitment
                 wTick1.push(polyUseHint(wApprox, h[i])); // w ′ ← UseHint(h, w'approx )
             }
             xof.clean();
@@ -451,7 +455,7 @@ function getDilithium(opts) {
                 .update(W1Vec.encode(wTick1))
                 .digest();
             // Additional checks in FIPS-204:
-            // [[ ||z||∞ < γ1 − β ]] and [[c ˜ = c˜′]] and [[number of 1's in h is ≤ ω]]
+            // [[ ||z||∞ < γ1 − β ]] and [[c ˜ = c˜′]] and [[number of 1’s in h is ≤ ω]]
             for (const t of h) {
                 const sum = t.reduce((acc, i) => acc + i, 0);
                 if (!(sum <= OMEGA))
@@ -460,7 +464,7 @@ function getDilithium(opts) {
             for (const t of z)
                 if (polyChknorm(t, GAMMA1 - BETA))
                     return false;
-            return (0, equalBytes)(cTilde, c2);
+            return equalBytes(cTilde, c2);
         },
     };
     return {
@@ -490,7 +494,7 @@ function getDilithium(opts) {
     };
 }
 /** ML-DSA-44 for 128-bit security level. Not recommended after 2030, as per ASD. */
-const ml_dsa44 = getDilithium({
+export const ml_dsa44 = /* @__PURE__ */ getDilithium({
     ...PARAMS[2],
     CRH_BYTES: 64,
     TR_BYTES: 64,
@@ -499,7 +503,7 @@ const ml_dsa44 = getDilithium({
     XOF256,
 });
 /** ML-DSA-65 for 192-bit security level. Not recommended after 2030, as per ASD. */
-const ml_dsa65 = getDilithium({
+export const ml_dsa65 = /* @__PURE__ */ getDilithium({
     ...PARAMS[3],
     CRH_BYTES: 64,
     TR_BYTES: 64,
@@ -508,7 +512,7 @@ const ml_dsa65 = getDilithium({
     XOF256,
 });
 /** ML-DSA-87 for 256-bit security level. OK after 2030, as per ASD. */
-const ml_dsa87 = getDilithium({
+export const ml_dsa87 = /* @__PURE__ */ getDilithium({
     ...PARAMS[5],
     CRH_BYTES: 64,
     TR_BYTES: 64,
@@ -516,10 +520,3 @@ const ml_dsa87 = getDilithium({
     XOF128,
     XOF256,
 });
-
-export default {
-    ml_dsa44,
-    ml_dsa65,
-    ml_dsa87,
-    PARAMS
-};

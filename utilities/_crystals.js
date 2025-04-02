@@ -1,4 +1,7 @@
-import { shake128, shake256 } from "@noble/hashes/sha3";
+/**
+ * Internal methods for lattice-based ML-KEM and ML-DSA.
+ */
+import { shake128, shake256 } from '@noble/hashes/sha3';
 import { getMask } from "./utils.js";
 // TODO: benchmark
 function bitReversal(n, bits = 8) {
@@ -34,6 +37,7 @@ export const genCrystals = (opts) => {
     // Explained: https://electricdusk.com/ntt.html
     // Kyber has slightly different params, since there is no 512th primitive root of unity mod q,
     // only 256th primitive root of unity mod. Which also complicates MultiplyNTT.
+    // TODO: there should be less ugly way to define this.
     const LEN1 = isKyber ? 128 : N;
     const LEN2 = isKyber ? 1 : 0;
     const NTT = {
@@ -99,6 +103,7 @@ export const genCrystals = (opts) => {
 const createXofShake = (shake) => (seed, blockLen) => {
     if (!blockLen)
         blockLen = shake.blockLen;
+    // Optimizations that won't mater:
     // - cached seed update (two .update(), on start and on the end)
     // - another cache which cloned into working copy
     // Faster than multiple updates, since seed less than blockLen
@@ -129,5 +134,5 @@ const createXofShake = (shake) => (seed, blockLen) => {
         },
     };
 };
-export const XOF128 = createXofShake(shake128);
-export const XOF256 = createXofShake(shake256);
+export const XOF128 = /* @__PURE__ */ createXofShake(shake128);
+export const XOF256 = /* @__PURE__ */ createXofShake(shake256);

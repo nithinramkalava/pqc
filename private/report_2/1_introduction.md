@@ -1,0 +1,9 @@
+# 1. Introduction
+
+Cryptography forms the backbone of digital security, enabling secure communication, authentication, and data protection in our increasingly connected world. For decades, widely deployed cryptographic algorithms like RSA, DSA, and ECC (Elliptic Curve Cryptography) have provided robust security guarantees based on the computational hardness of mathematical problems such as integer factorization and discrete logarithms. However, the advent of quantum computing poses an unprecedented threat to these traditional cryptographic foundations.
+
+The field of Post-Quantum Cryptography (PQC) has emerged as a critical response to this impending challenge, focusing on developing cryptographic algorithms resistant to attacks from both classical and quantum computers. This introduction provides the context for understanding the significance of post-quantum cryptography, the standardization efforts led by the National Institute of Standards and Technology (NIST), and the objectives of the present project in implementing these standards in JavaScript.
+
+As quantum computing research progresses and quantum machines with increasing qubit counts are developed, the timeline for the "quantum threat" becomes less theoretical and more practical. Organizations and governments worldwide are already planning for a "crypto-agile" future, where systems can quickly transition to quantum-resistant algorithms. This project contributes to that transition by providing accessible implementations of NIST-standardized post-quantum cryptographic algorithms for JavaScript environments, which power a significant portion of modern web and server applications.
+
+The subsequent sections of this introduction provide deeper context on the background of post-quantum cryptography, the significance of quantum-resistant algorithms, an overview of the NIST standardization process, and the specific objectives of this implementation project. 

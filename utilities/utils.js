@@ -1,12 +1,14 @@
-import { abytes } from "@noble/hashes/_assert";
-import { sha256, sha224, sha384, sha512, sha512_224, sha512_256 } from "@noble/hashes/sha2";
-import { sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256 } from "@noble/hashes/sha3";
-import { concatBytes, utf8ToBytes, randomBytes as nodeRandomBytes, hexToBytes } from "@noble/hashes/utils";
-
-export { concatBytes, utf8ToBytes };
+/**
+ * Utilities for hex, bytearray and number handling.
+ */
+import { abytes } from '@noble/hashes/_assert';
+import { sha224, sha256 } from '@noble/hashes/sha256';
+import { sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256 } from '@noble/hashes/sha3';
+import { sha384, sha512, sha512_224, sha512_256 } from '@noble/hashes/sha512';
+import { concatBytes, hexToBytes, randomBytes as randb, utf8ToBytes, } from '@noble/hashes/utils';
 export const ensureBytes = abytes;
-export const randomBytes = nodeRandomBytes;
-
+export const randomBytes = randb;
+export { concatBytes, utf8ToBytes };
 // Compares 2 u8a-s in kinda constant time
 export function equalBytes(a, b) {
     if (a.length !== b.length)
@@ -16,7 +18,6 @@ export function equalBytes(a, b) {
         diff |= a[i] ^ b[i];
     return diff === 0;
 }
-
 export function splitCoder(...lengths) {
     const getLength = (c) => (typeof c === 'number' ? c : c.bytesLen);
     const bytesLen = lengths.reduce((sum, a) => sum + getLength(a), 0);
@@ -49,7 +50,6 @@ export function splitCoder(...lengths) {
         },
     };
 }
-
 // nano-packed.array (fixed size)
 export function vecCoder(c, vecLen) {
     const bytesLen = vecLen * c.bytesLen;
@@ -76,7 +76,6 @@ export function vecCoder(c, vecLen) {
         },
     };
 }
-
 // cleanBytes(new Uint8Array(), [new Uint16Array(), new Uint32Array()])
 export function cleanBytes(...list) {
     for (const t of list) {
@@ -87,13 +86,10 @@ export function cleanBytes(...list) {
             t.fill(0);
     }
 }
-
 export function getMask(bits) {
     return (1 << bits) - 1; // 4 -> 0b1111
 }
-
 export const EMPTY = new Uint8Array(0);
-
 export function getMessage(msg, ctx = EMPTY) {
     ensureBytes(msg);
     ensureBytes(ctx);
@@ -101,7 +97,6 @@ export function getMessage(msg, ctx = EMPTY) {
         throw new Error('context should be less than 255 bytes');
     return concatBytes(new Uint8Array([0, ctx.length]), ctx, msg);
 }
-
 // OIDS from https://csrc.nist.gov/projects/computer-security-objects-register/algorithm-registration
 // TODO: maybe add 'OID' property to hashes themselves to improve tree-shaking?
 const HASHES = {
@@ -124,7 +119,6 @@ const HASHES = {
         hash: (msg) => shake256(msg, { dkLen: 64 }),
     },
 };
-
 export function getMessagePrehash(hashName, msg, ctx = EMPTY) {
     ensureBytes(msg);
     ensureBytes(ctx);
@@ -136,4 +130,3 @@ export function getMessagePrehash(hashName, msg, ctx = EMPTY) {
     const hashed = hash(msg);
     return concatBytes(new Uint8Array([1, ctx.length]), ctx, oid, hashed);
 }
-

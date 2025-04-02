@@ -5,8 +5,8 @@
 PQC is a JavaScript implementation of NIST's Post-Quantum Cryptography standards, specifically focusing on the FIPS (Federal Information Processing Standards) algorithms designed to be resistant to quantum computer attacks. This library provides cryptographic primitives that can secure communications against both classical and quantum computing threats.
 
 The project implements three main cryptographic standards:
-1. ML-KEM (Multi-Lattice Key Encapsulation Mechanism) - FIPS 203
-2. ML-DSA (Multi-Lattice Digital Signature Algorithm) - FIPS 204
+1. ML-KEM (Module-Lattice Key Encapsulation Mechanism) - FIPS 203
+2. ML-DSA (Module-Lattice Digital Signature Algorithm) - FIPS 204
 3. SLH-DSA (Stateless Hash-based Digital Signature Algorithm) - FIPS 205
 
 ## Technical Architecture

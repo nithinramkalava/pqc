@@ -1,4 +1,4 @@
-import { ml_kem, ml_dsa, slh_dsa, utils } from '../index.js';
+import { ml_kem, ml_dsa, slh_dsa, utils } from './index.js';
 
 // 1. [Alice] generates a key pair
 const aliceKeys = ml_kem.ml_kem768.keygen();
