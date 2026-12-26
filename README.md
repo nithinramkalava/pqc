@@ -1,3 +1,5 @@
+> **Deprecated:** This package is no longer actively maintained and will not receive further updates or security fixes. Please migrate to an actively maintained post-quantum cryptography library.
+
 # pqc
 
 `pqc` is an open-source NPM package providing implementations of post-quantum cryptographic algorithms based on NIST standards. It includes modules for quantum-resistant Key Encapsulation Mechanisms (KEM) and Digital Signature Algorithms (DSA).
